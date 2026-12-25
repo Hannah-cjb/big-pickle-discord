@@ -1,7 +1,7 @@
 {
   "name": "big-pickle-discord",
   "version": "1.0.0",
-  "description": "Big Pickle AI — a Discord bot with personality, powered by the free Gemini API and hosted on Render's free tier.",
+  "description": "Big Pickle AI — a Discord bot with personality, powered by the free Groq API.",
   "type": "module",
   "main": "bot.js",
   "scripts": {
