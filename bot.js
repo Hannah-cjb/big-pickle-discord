@@ -16,11 +16,11 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const DISCORD_TOKEN = process.env.DISCORD_TOKEN || '';
-// The configured key is a Groq key (gsk_*), which uses the OpenAI-compatible API.
+// The configured key is an NVIDIA NIM key (nvapi_*), which uses the OpenAI-compatible API.
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'llama-3.3-70b-versatile';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 const GEMINI_ENDPOINT =
-  process.env.GEMINI_ENDPOINT || 'https://api.groq.com/openai/v1/chat/completions';
+  process.env.GEMINI_ENDPOINT || 'https://integrate.api.nvidia.com/v1/chat/completions';
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const PORT = process.env.PORT || 3000;
 const COOLDOWN_MS = Number(process.env.COOLDOWN_MS || 0);
