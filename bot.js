@@ -243,6 +243,10 @@ const conversationMemory = new Map();
 const lastUsedAt = new Map();
 const lastMarinatedAt = new Map();
 
+// One-word mode: when active, the bot replies only with this word everywhere (all servers + DMs)
+let oneWordMode = false;
+let oneWordLock = '';
+
 function conversationKey(channel, authorId) {
   return channel.id || `dm:${authorId}`;
 }
@@ -369,6 +373,13 @@ async function replyAsInteraction(interaction, text) {
 
 async function respond(key, authorId, userText, sink) {
   try {
+    // One-word mode: bypass AI entirely, reply only with the locked word everywhere
+    if (oneWordMode) {
+      addToHistory(key, 'assistant', oneWordLock);
+      await sink.send(oneWordLock);
+      return;
+    }
+
     const isRespected = RESPECTED_USERS.has(authorId);
     const isSlow = SLOW_USERS.has(authorId) && !isRespected;
     const cooldownMs = isSlow ? SLOW_MODE_MS : COOLDOWN_MS;
@@ -508,6 +519,25 @@ async function handleInteraction(interaction) {
       return;
     }
 
+    if (interaction.commandName === 'oneword') {
+      const word = interaction.options.getString('word');
+      if (!word || word.trim() === '') {
+        oneWordMode = false;
+        oneWordLock = '';
+        await interaction.reply('One-word mode turned off — I\'m back to normal AI responses.');
+        return;
+      }
+      const trimmed = word.trim();
+      if (trimmed.includes(' ')) {
+        await interaction.reply('That\'s more than one word — pick just one!');
+        return;
+      }
+      oneWordMode = true;
+      oneWordLock = trimmed;
+      await interaction.reply(`Locked! I will now only respond with "${oneWordLock}" everywhere (all servers + DMs).`);
+      return;
+    }
+
     if (interaction.commandName !== 'ask') return;
 
     const prompt = (interaction.options.getString('message') || '').slice(0, 1900);
@@ -558,6 +588,15 @@ client.once(Events.ClientReady, async (c) => {
     .addChannelOption((opt) =>
       opt.setName('channel').setDescription('Channel to stop watching').setRequired(true),
     );
+  const onewordCommand = new SlashCommandBuilder()
+    .setName('oneword')
+    .setDescription('Lock Big Pickle to only respond with one word across all servers')
+    .addStringOption((opt) =>
+      opt
+        .setName('word')
+        .setDescription('The one word to respond with. Leave empty to turn off one-word mode.')
+        .setRequired(false),
+    );
   try {
     await rest.put(Routes.applicationCommands(c.user.id), {
       body: [
@@ -565,9 +604,10 @@ client.once(Events.ClientReady, async (c) => {
         resetCommand.toJSON(),
         respondCommand.toJSON(),
         unrespondCommand.toJSON(),
+        onewordCommand.toJSON(),
       ],
     });
-    console.log('Registered /ask, /reset, /respond, /unrespond slash commands');
+    console.log('Registered /ask, /reset, /respond, /unrespond, /oneword slash commands');
   } catch (err) {
     console.error('Failed to register slash commands:', err.message);
   }
